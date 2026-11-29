@@ -184,13 +184,53 @@ function mumbleHtmlToText(html) {
         .trim();
 }
 
-function textToMumbleHtml(text) {
-    return String(text || '')
+function escapeHtml(text) {
+    return text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/\r?\n/g, '<br/>');
+        .replace(/"/g, '&quot;');
+}
+
+// http(s) and bare www. links; only these schemes, so nothing executable.
+const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+
+// Drops trailing sentence punctuation and a closing parenthesis that has no
+// opening partner inside the URL, e.g. "(see https://x.org/a)."
+function trimUrl(url) {
+    let end = url.length;
+    for (;;) {
+        const last = url[end - 1];
+        if (/[.,;:!?'*]/.test(last)) {
+            end -= 1;
+        } else if (last === ')' || last === ']') {
+            const open = last === ')' ? '(' : '[';
+            const body = url.slice(0, end);
+            if (body.split(open).length >= body.split(last).length) break;
+            end -= 1;
+        } else {
+            break;
+        }
+    }
+    return url.slice(0, end);
+}
+
+// Escapes plain text for Mumble and wraps URLs in links: Mumble renders
+// received messages as HTML and does not linkify plain URLs itself.
+function textToMumbleHtml(text) {
+    const source = String(text || '');
+    let html = '';
+    let index = 0;
+    for (const match of source.matchAll(URL_PATTERN)) {
+        const url = trimUrl(match[0]);
+        if (!url.includes('.') || /^www\.$/i.test(url)) continue;
+        const href = /^www\./i.test(url) ? `http://${url}` : url;
+        html += escapeHtml(source.slice(index, match.index));
+        html += `<a href="${escapeHtml(href)}">${escapeHtml(url)}</a>`;
+        index = match.index + url.length;
+    }
+    html += escapeHtml(source.slice(index));
+    return html.replace(/\r?\n/g, '<br/>');
 }
 
 // --- configuration helpers ---------------------------------------------------

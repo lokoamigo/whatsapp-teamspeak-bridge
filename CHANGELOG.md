@@ -19,6 +19,8 @@ backward compatibility guarantees.
 
 ### Fixed
 
+- Links in messages the bridge posts to Mumble (relayed TeamSpeak chat, command
+  replies) are now clickable. Mumble does not linkify plain URLs it receives.
 - Outgoing calls now use the fork's current-call tracking and reject declined
   starts instead of reporting an empty call as successfully started.
 - Calls use the PulseAudio microphone rather than a silent synthetic stream.
