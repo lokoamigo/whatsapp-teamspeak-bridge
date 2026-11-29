@@ -72,6 +72,21 @@ test('Mumble HTML is reduced to typed text and replies are escaped', () => {
     assert.strictEqual(textToMumbleHtml('a <b>\nc & d'), 'a &lt;b&gt;<br/>c &amp; d');
 });
 
+test('URLs in Mumble replies become clickable links', () => {
+    assert.strictEqual(
+        textToMumbleHtml('[TS] Ann: see https://example.org/a?x=1&y=<2>.'),
+        '[TS] Ann: see <a href="https://example.org/a?x=1&amp;y=">https://example.org/a?x=1&amp;y=</a>&lt;2&gt;.',
+    );
+    assert.strictEqual(
+        textToMumbleHtml('(http://example.org/wiki/Foo_(bar)), www.example.com!'),
+        '(<a href="http://example.org/wiki/Foo_(bar)">http://example.org/wiki/Foo_(bar)</a>), '
+            + '<a href="http://www.example.com">www.example.com</a>!',
+    );
+    assert.strictEqual(textToMumbleHtml('a "quote" https://x.io/"y'), 'a &quot;quote&quot; <a href="https://x.io/">https://x.io/</a>&quot;y');
+    assert.strictEqual(textToMumbleHtml('javascript:alert(1) ftp://x'), 'javascript:alert(1) ftp://x');
+    assert.strictEqual(mumbleHtmlToText(textToMumbleHtml('go to https://a.b/c&d now')), 'go to https://a.b/c&d now');
+});
+
 test('Mumble URIs are parsed and decoded', () => {
     assert.deepStrictEqual(
         parseMumbleUri('mumble://Whats%20App:p%40ss@mumble.example.org:1234/Parent/Br%C3%BCcke?version=1.2.0'),
