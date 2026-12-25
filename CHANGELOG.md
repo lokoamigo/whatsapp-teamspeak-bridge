@@ -10,6 +10,8 @@ backward compatibility guarantees.
 
 ### Added
 
+- The Mumble control page opens automatically next to WhatsApp on the noVNC
+  desktop when the native Mumble client is used.
 - Local control page at `http://127.0.0.1:8080/mumble` for the native Mumble
   client: switch the bridge's channel and mute individual Mumble users for
   everyone listening through the bridge. Mutes are remembered by certificate.
