@@ -243,6 +243,25 @@ async function main() {
     await stop(sendingB); await stop(sendingC);
     step('bidirectional PCM survives Opus/server transport; overlapping speakers mix without a loop');
 
+    const listed = async (name) => (await bridge.control.overview()).users.find((u) => u.name === name);
+    const overview = await bridge.control.overview();
+    assert.strictEqual(overview.channelId, channel);
+    assert.deepStrictEqual(overview.channels.map((c) => c.name).sort(), ['Bridge', 'Other', 'Root']);
+    assert.strictEqual((await listed('WhatsAppBridge')).self, true);
+    await assert.rejects(bridge.control.setUserMuted(user().session, true), /cannot mute itself/);
+    await assert.rejects(bridge.control.setUserMuted(999999, true), /no longer connected/);
+    const mutedB = tone(peerB, 440, 10);
+    const heardC = tone(peerC, 880, 10);
+    await until('both speakers audible before the mute', () => power(recordA.pcm(), 440) > 250 && power(recordA.pcm(), 880) > 250);
+    await bridge.control.setUserMuted((await listed('PeerB')).session, true);
+    assert.strictEqual((await listed('PeerB')).muted, true);
+    assert.strictEqual((await listed('PeerC')).muted, false);
+    await until('only the muted speaker disappears', () => power(recordA.pcm(), 440) < 20 && power(recordA.pcm(), 880) > 250);
+    await bridge.control.setUserMuted((await listed('PeerB')).session, false);
+    await until('unmuted speaker returns', () => power(recordA.pcm(), 440) > 250);
+    await stop(mutedB); await stop(heardC);
+    step('a local mute silences one live speaker and can be undone');
+
     const peerSessions = [...admin.users.values()].filter((u) => ['PeerB', 'PeerC'].includes(u.name))
         .map((u) => u.session);
     assert.strictEqual(peerSessions.length, 2);
@@ -342,9 +361,13 @@ async function main() {
     step('PulseAudio restart reopens streams and restores real audio');
 
     const identityBefore = fs.readFileSync(path.join(bridge.data, 'native/identity.pem'));
+    await bridge.control.setUserMuted((await listed('PeerB')).session, true);
     await stop(bridge.helper);
+    await until('helper stop noticed', () => !bridge.control.connected);
     helper(bridge, uri);
     await until('helper reconnect', () => bridge.control.connected);
+    assert.strictEqual((await listed('PeerB')).muted, true, 'certificate mutes survive a restart');
+    await bridge.control.setUserMuted((await listed('PeerB')).session, false);
     await until('helper identity unchanged', () => user()?.hash === bridge.hash);
     assert.deepStrictEqual(fs.readFileSync(path.join(bridge.data, 'native/identity.pem')), identityBefore);
     step('helper restart preserves identity and Node reconnects');

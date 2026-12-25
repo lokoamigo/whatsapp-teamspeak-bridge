@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; --line: light-dark(#d5d9de, #3a3f46); --soft: light-dark(#5b636d, #a3abb5);
+    --here: light-dark(#e3f0e6, #1f3527); --error: light-dark(#a3231b, #ff9a91); }
+body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: light-dark(#fff, #1b1e22); color: light-dark(#1c2024, #e8eaed); }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { font-size: 1.35rem; margin: 0; }
+#current { margin: .25rem 0 1rem; color: var(--soft); }
+#message { color: var(--error); }
+#channels.stale { opacity: .5; }
+ul { list-style: none; margin: 0; padding: 0; }
+ul ul { padding-left: 1.25rem; }
+.row { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); }
+.row > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.channel { font-weight: 600; }
+.here { background: var(--here); }
+.muted > span:first-child { text-decoration: line-through; color: var(--soft); }
+.note, .hint { font-size: .85rem; font-weight: 400; color: var(--soft); }
+button { font: inherit; font-size: .875rem; min-width: 5rem; padding: .25rem .75rem; cursor: pointer; }
+button:disabled { cursor: default; }
