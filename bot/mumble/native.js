@@ -146,6 +146,8 @@ class NativeMumbleClient extends EventEmitter {
 
     listSwitchableChannels() { return this.request('channels'); }
     moveToChannel(channel) { return this.request('move', { channel: Number(channel.id) }); }
+    overview() { return this.request('overview'); }
+    setUserMuted(session, muted) { return this.request('mute', { session, muted }); }
     async roster() {
         const { channel, users } = await this.request('roster');
         return { channel, users: users.map((user) => ({ ...user, key: user.session })) };

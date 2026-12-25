@@ -5,6 +5,7 @@
 const http = require('http');
 const { API_HOST, API_PORT, BRIDGE_VERSION } = require('../config');
 const state = require('../state');
+const { ApiError, mumbleRoutes } = require('./mumble');
 const { getLiveWhatsAppCallStatus } = require('../whatsapp/calls');
 
 function sendApiJson(response, statusCode, payload) {
@@ -42,6 +43,7 @@ function createApiServer(waClient) {
                 };
             },
         ],
+        ...mumbleRoutes,
     ]);
 
     const server = http.createServer(async (request, response) => {
@@ -55,9 +57,18 @@ function createApiServer(waClient) {
         }
 
         try {
-            const result = await handler();
+            const result = await handler(request);
+            if (result.content) {
+                response.writeHead(result.statusCode, { ...result.headers, 'Cache-Control': 'no-store' });
+                response.end(result.content);
+                return;
+            }
             sendApiJson(response, result.statusCode, result.body);
         } catch (error) {
+            if (error instanceof ApiError) {
+                sendApiJson(response, error.statusCode, { error: error.message });
+                return;
+            }
             console.error(`Bridge API ${method} ${pathname} failed: ${error.message}`);
             sendApiJson(response, 503, {
                 error: 'WhatsApp call status is temporarily unavailable.',

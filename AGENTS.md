@@ -61,6 +61,7 @@ keinen TeamSpeak-Client und benoetigen dessen Lizenzbestaetigung nicht.
 - `bot/mumble/`: Mumble-Protokoll-Client, Befehls-Bot, dessen Start und `channels.js` (verschiebt den Bridge-Nutzer; der Bot-Nutzer braucht die ACL-Berechtigung Move).
 - `bot/audio/router.js`: Ereignisgesteuertes Audio-Routing im vorhandenen Node-Prozess (`pactl subscribe`, langsamer Reparatur-Check). Kein eigener Supervisor-Dienst.
 - `bot/audio/pulse.js`, `bot/api/server.js`: PulseAudio-Helfer und lokale HTTP-API.
+- `bot/api/mumble.js`, `bot/api/public/`: Lokale Steuerseite `/mumble` (Kanalwechsel, lokales Stummschalten; nur nativer Client). Host-/Origin-Pruefung beibehalten, die API hat keine Anmeldung.
 - `rootfs/etc/pulse/bridge.pa`: Virtuelle PulseAudio-Geraete und Audio-Routen.
 - `rootfs/etc/supervisor/conf.d/bridge.conf`: Prozessliste fuer Supervisor.
 - `rootfs/usr/local/bin/start-*`: Startskripte fuer die einzelnen Dienste.

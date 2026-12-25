@@ -258,6 +258,11 @@ impl Mixer {
     pub fn clear(&mut self) {
         self.speakers.clear();
     }
+    pub fn discard(&mut self, sessions: &[u32]) {
+        for session in sessions {
+            self.speakers.remove(session);
+        }
+    }
     pub fn push(&mut self, packet: VoicePacket, now: Instant) {
         let samples = if packet.payload.is_empty() && packet.is_last {
             0
@@ -333,9 +338,17 @@ pub struct AudioState {
     pub failed: AtomicBool,
     stopped: AtomicBool,
     receive_diagnostics: Mutex<Option<(u64, ReceiveDiagnostics)>>,
+    // Sessions whose buffered speech must not play, after a local mute.
+    discard: Mutex<Vec<u32>>,
 }
 
 impl AudioState {
+    pub fn discard_speakers(&self, sessions: impl IntoIterator<Item = u32>) {
+        if let Ok(mut discard) = self.discard.lock() {
+            discard.extend(sessions);
+        }
+    }
+
     pub fn receive_diagnostics(&self) -> ReceiveDiagnostics {
         let generation = self.generation.load(Ordering::Relaxed);
         self.receive_diagnostics
@@ -523,6 +536,13 @@ impl Audio {
                     generation = current;
                     next_snapshot = now;
                 }
+                // Take this before draining the queue: packets queued ahead of
+                // the mute are then removed together with the speaker.
+                let discard = state
+                    .discard
+                    .lock()
+                    .map(|mut sessions| std::mem::take(&mut *sessions))
+                    .unwrap_or_default();
                 for _ in 0..64 {
                     let Ok((packet_generation, packet)) = in_rx.try_recv() else {
                         break;
@@ -538,6 +558,7 @@ impl Audio {
                         mixer.push(packet, now);
                     }
                 }
+                mixer.discard(&discard);
                 if !state.receive.load(Ordering::Relaxed) {
                     mixer.clear();
                 }
@@ -703,6 +724,19 @@ mod tests {
                 .all(|s| *s == 0)
         );
         assert!(two.speakers.is_empty());
+    }
+    #[test]
+    fn discarding_a_speaker_silences_only_their_buffered_audio() {
+        let data = Bytes::from(Encoder::new(32000).unwrap().encode(&[4000; FRAME]).unwrap());
+        let now = Instant::now();
+        let mut mixer = Mixer::new();
+        for session in [1, 2] {
+            mixer.push(packet(session, 0, data.clone(), false), now);
+        }
+        mixer.discard(&[1, 99]);
+        assert_eq!(mixer.speakers.keys().collect::<Vec<_>>(), [&2]);
+        mixer.discard(&[2]);
+        assert_eq!(mixer.render(now + JITTER_DELAY), [0; FRAME]);
     }
     #[test]
     fn delayed_second_packet_is_played_without_concealment() {

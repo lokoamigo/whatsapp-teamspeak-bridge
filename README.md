@@ -224,6 +224,21 @@ Build, native Tests und Protokoll-Abhängigkeit sind unter
 [`native/mumble`](native/mumble/README.md) beschrieben. Live-WhatsApp-Anrufe
 nach einer Umstellung zusätzlich in beide Richtungen prüfen.
 
+### Mumble-Steuerseite
+
+Mit dem nativen Client (auch im kombinierten Modus) zeigt
+<http://127.0.0.1:8080/mumble> alle Mumble-Kanäle und Nutzer. Dort lässt sich
+die Bridge in einen anderen Kanal verschieben und einzelne Nutzer stummschalten.
+
+- Stummschalten wirkt nur in der Bridge: WhatsApp und TeamSpeak hören die Person
+  nicht mehr, andere Mumble-Nutzer weiterhin. Der Chat bleibt unverändert.
+- Nutzer mit Zertifikat bleiben auch nach einem Neustart stumm; gespeichert wird
+  in `/data/mumble/native/muted-users.json`. Ohne Zertifikat gilt die
+  Stummschaltung nur bis zur nächsten Verbindung.
+- Die Seite hat keine Anmeldung und akzeptiert nur Aufrufe über `localhost` oder
+  `127.0.0.1`. Für den Fernzugriff einen SSH-Tunnel verwenden:
+  `ssh -L 8080:127.0.0.1:8080 <host>`. Den Port nicht öffentlich freigeben.
+
 ### Browsermodus für nativen Mumble
 
 Der Container startet zunächst im Wartungsmodus mit sichtbarem Chromium.
@@ -521,6 +536,11 @@ unveränderte WhatsApp-Gesamtzahl einschließlich Bridge. Für einfache
 Erreichbarkeitsprüfungen steht außerdem `GET /api/v1/health` bereit.
 Die versionierte Route-Registry im Bot ist der vorgesehene Erweiterungspunkt
 für weitere API-Funktionen.
+
+Für den nativen Mumble-Client gibt es außerdem `GET /api/v1/mumble` (Kanäle und
+Nutzer), `POST /api/v1/mumble/channel` mit `{"channelId":3}` und
+`POST /api/v1/mumble/mute` mit `{"session":7,"muted":true}`. Diese Routen
+verlangen einen lokalen Host-Header und bei POST `Content-Type: application/json`.
 
 Die Health-Route nennt zusätzlich die laufende Projektversion:
 

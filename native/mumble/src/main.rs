@@ -3,6 +3,7 @@ mod codec;
 mod config;
 mod identity;
 mod ipc;
+mod mutes;
 mod pulse;
 
 use anyhow::{Context, Result, bail};
@@ -10,6 +11,7 @@ use config::Config;
 use mumble_client_protocol::{
     ConnectConfig, Event, Handle, OutgoingAudio, TextTarget, VoiceEvent, VoiceTransport,
 };
+use mutes::Mutes;
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, atomic::Ordering::Relaxed},
@@ -72,6 +74,62 @@ fn roster(handle: &Handle) -> Result<Value> {
     })
 }
 
+// Everything the control page shows: all channels and users, with local mutes.
+fn overview(handle: &Handle, mutes: &Mutes) -> Result<Value> {
+    handle.with_state(|state| {
+        let own = state.own_user().context("Own channel is unavailable")?;
+        let channels: Vec<Value> = state
+            .channels
+            .values()
+            .map(|channel| {
+                json!({"id": channel.id, "parentId": channel.parent, "position": channel.position,
+                    "name": if channel.name.is_empty() { "Root" } else { &channel.name }})
+            })
+            .collect();
+        let users: Vec<Value> = state
+            .users
+            .values()
+            .map(|user| {
+                json!({"session": user.session, "name": user.name, "channelId": user.channel_id,
+                    "self": user.session == own.session, "muted": mutes.contains(user),
+                    "remembered": user.cert_hash.is_some()})
+            })
+            .collect();
+        Ok(json!({"channelId": own.channel_id, "channels": channels, "users": users}))
+    })
+}
+
+fn set_mute(
+    request: &ipc::Request,
+    handle: &Handle,
+    mutes: &mut Mutes,
+    audio: &audio::AudioState,
+) -> Result<Option<mutes::Save>> {
+    let session = request.session.context("Missing user")?;
+    let muted = request.muted.context("Missing mute state")?;
+    handle.with_state(|state| {
+        if state.session == Some(session) {
+            bail!("The bridge cannot mute itself");
+        }
+        let user = state
+            .users
+            .get(&session)
+            .context("Mumble user is no longer connected")?;
+        let save = mutes.set(user, muted);
+        if muted {
+            // One certificate can be connected more than once.
+            audio.discard_speakers(
+                state
+                    .users
+                    .values()
+                    .filter(|user| mutes.contains(user))
+                    .map(|user| user.session),
+            );
+        }
+        Ok(save)
+    })
+}
+
 fn resolve_channel(handle: &Handle, path: &[String]) -> Result<Option<u32>> {
     if path.is_empty() {
         return Ok(None);
@@ -114,7 +172,13 @@ fn response(id: u64, result: Result<Value>) -> Value {
     }
 }
 
-fn rpc(rpc: ipc::Rpc, handle: &Handle, pending: &mut Option<PendingMove>) {
+fn rpc(
+    rpc: ipc::Rpc,
+    handle: &Handle,
+    pending: &mut Option<PendingMove>,
+    mutes: &mut Mutes,
+    audio: &audio::AudioState,
+) {
     let ipc::Rpc { request, reply } = rpc;
     let id = request.id;
     if request.op == "move" {
@@ -155,11 +219,31 @@ fn rpc(rpc: ipc::Rpc, handle: &Handle, pending: &mut Option<PendingMove>) {
         }
         return;
     }
+    if request.op == "mute" {
+        match set_mute(&request, handle, mutes, audio) {
+            // Disk writes stay off the voice loop. The IPC peer waits for each
+            // reply, so saves cannot overtake each other.
+            Ok(Some(save)) => {
+                tokio::task::spawn_blocking(move || {
+                    let result = save
+                        .write()
+                        .map(|()| json!(null))
+                        .context("Applied until restart, but the muted user list was not saved");
+                    let _ = reply.send(response(id, result));
+                });
+            }
+            result => {
+                let _ = reply.send(response(id, result.map(|_| json!(null))));
+            }
+        }
+        return;
+    }
     let result = (|| -> Result<Value> {
         match request.op.as_str() {
             "channels" => Ok(channels(handle)),
             "current_channel" => current_channel(handle),
             "roster" => roster(handle),
+            "overview" => overview(handle, mutes),
             "send_text" | "send_channel" => {
                 let text = request.text.context("Missing message")?;
                 if text.len() > 16000 {
@@ -201,6 +285,7 @@ async fn connected(
     audio: &mut audio::Audio,
     service: &Arc<ipc::Service>,
     requests: &mut mpsc::Receiver<ipc::Rpc>,
+    mutes: &mut Mutes,
 ) -> Result<()> {
     let identity = identity::load(&config.directory, &config.gui, config.import.as_deref())?;
     let verifier = identity::verifier(
@@ -290,6 +375,7 @@ async fn connected(
     *service.handle.lock().await = Some(handle.clone());
     service.emit(json!({"event":"connected"}));
     eprintln!("Native Mumble: connected with one audio/chat account");
+    mutes.forget_sessions();
     let mut pending = None;
     let mut timer = tokio::time::interval(Duration::from_millis(100));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -326,6 +412,7 @@ async fn connected(
                         }
                     }
                 },
+                Some(Event::UserRemoved { user, .. }) => mutes.forget_session(user.session),
                 Some(Event::PermissionDenied(denied)) => {
                     if let Some(p) = pending.take() {
                         let _ = p.reply.send(response(p.id, Err(anyhow::anyhow!("Mumble refused joining the channel ({:?}); check Enter/Traverse permissions and channel capacity", denied.kind))));
@@ -335,7 +422,12 @@ async fn connected(
                 _ => {},
             },
             packet = packets.recv() => match packet {
-                Some(VoiceEvent::Packet(packet)) => audio.push(packet),
+                Some(VoiceEvent::Packet(packet)) => {
+                    let muted = handle.with_state(|state| {
+                        state.users.get(&packet.session).is_some_and(|user| mutes.contains(user))
+                    });
+                    if !muted { audio.push(packet); }
+                },
                 Some(VoiceEvent::TransportChanged(transport)) => {
                     audio.state.udp.store(transport == mumble_client_protocol::Transport::Udp, Relaxed);
                     service.emit(json!({"event":"transport","transport":format!("{transport:?}")}));
@@ -348,7 +440,7 @@ async fn connected(
                 Some(_) => {},
                 None => break Err(anyhow::anyhow!("Native capture worker stopped")),
             },
-            request = requests.recv() => if let Some(request) = request { rpc(request, &handle, &mut pending); },
+            request = requests.recv() => if let Some(request) = request { rpc(request, &handle, &mut pending, mutes, &audio.state); },
             _ = timer.tick() => {
                 if let Some(p) = pending.take() {
                     if Instant::now() >= p.deadline { let _ = p.reply.send(response(p.id, Err(anyhow::anyhow!("Mumble did not confirm the channel move")))); }
@@ -398,6 +490,7 @@ async fn main() -> Result<()> {
     let listener = ipc::bind(&config.socket)?;
     // Fail identity migration before starting audio or joining the server.
     let _ = identity::load(&config.directory, &config.gui, config.import.as_deref())?;
+    let mut mutes = Mutes::load(mutes::path(&config.directory))?;
     let mut audio = audio::Audio::start(config.source.clone(), config.sink.clone(), config.bitrate);
     let service = ipc::Service::new(audio.state.clone());
     let (tx, mut requests) = mpsc::channel(32);
@@ -406,7 +499,9 @@ async fn main() -> Result<()> {
         let mut retry = 1;
         loop {
             let started = Instant::now();
-            if let Err(error) = connected(&config, &mut audio, &service, &mut requests).await {
+            if let Err(error) =
+                connected(&config, &mut audio, &service, &mut requests, &mut mutes).await
+            {
                 // URI/passwords and TLS key material never enter log messages.
                 eprintln!("Native Mumble: {error}; reconnecting");
             }

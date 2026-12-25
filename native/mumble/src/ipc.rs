@@ -20,6 +20,7 @@ pub struct Request {
     pub channel: Option<u32>,
     pub session: Option<u32>,
     pub text: Option<String>,
+    pub muted: Option<bool>,
 }
 pub struct Rpc {
     pub request: Request,

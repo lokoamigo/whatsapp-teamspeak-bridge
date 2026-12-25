@@ -80,6 +80,10 @@ test('native account shares authorization, private commands, replies and channel
     await f.client.listSwitchableChannels();
     await f.client.moveToChannel({ id: '12' });
     await f.client.sendChannelMessage('hello <everyone>');
+    await f.client.overview();
+    await f.client.setUserMuted(7, true);
+    assert.ok(f.received.some((r) => r.op === 'overview'));
+    assert.ok(f.received.some((r) => r.op === 'mute' && r.session === 7 && r.muted === true));
     assert.ok(f.received.some((r) => r.op === 'channels'));
     assert.ok(f.received.some((r) => r.op === 'move' && r.channel === 12));
     assert.ok(f.received.some((r) => r.op === 'send_channel' && r.text === 'hello &lt;everyone&gt;'));

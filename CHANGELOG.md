@@ -10,6 +10,10 @@ backward compatibility guarantees.
 
 ### Added
 
+- Local control page at `http://127.0.0.1:8080/mumble` for the native Mumble
+  client: switch the bridge's channel and mute individual Mumble users for
+  everyone listening through the bridge. Mutes are remembered by certificate.
+  Needs a rebuilt native Mumble helper (new `overview` and `mute` operations).
 - Combined mode relays channel chat between the TeamSpeak and Mumble rooms as
   `[TS] Name: text` / `[Mumble] Name: text`. Disable with `BRIDGE_CHAT_RELAY=false`.
 - Combined mode announces joins/leaves in the bridge's TeamSpeak and Mumble
