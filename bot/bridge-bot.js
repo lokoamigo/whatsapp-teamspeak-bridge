@@ -10,12 +10,15 @@
 //   audio/pulse.js         PulseAudio helpers
 //   api/server.js          local HTTP API
 
-const { CALL_ANNOUNCEMENTS, CHAT_RELAY, COMBINED_VOICE, COMMAND_PREFIX, PRESENCE_NOTICES, VOICE_BACKEND } = require('./config');
+const {
+    API_PORT, CALL_ANNOUNCEMENTS, CHAT_RELAY, COMBINED_VOICE, COMMAND_PREFIX, MUMBLE_CLIENT, PRESENCE_NOTICES, VOICE_BACKEND,
+} = require('./config');
 const { createApiServer } = require('./api/server');
 const { startAudioRouter } = require('./audio/router');
 const { createChatRelay } = require('./chat-relay');
 const { createPresence } = require('./presence');
 const state = require('./state');
+const { openControlWindow } = require('./mumble/control-window');
 const { runMumbleCommandBot } = require('./mumble/command-listener');
 const { runTeamSpeakCommandListener } = require('./teamspeak/command-listener');
 const { startCallAnnouncements } = require('./whatsapp/call-announcements');
@@ -57,7 +60,13 @@ process.on('unhandledRejection', (reason) => {
 async function main() {
     startAudioRouter();
     const waClient = await createWhatsAppClient();
-    createApiServer(waClient);
+    const server = createApiServer(waClient);
+    const nativeMumble = VOICE_BACKEND !== 'teamspeak' && MUMBLE_CLIENT === 'native';
+    if (nativeMumble && process.env.BRIDGE_BROWSER_MODE !== 'headless') {
+        openControlWindow({ whatsappPage: waClient.pupPage, server, port: API_PORT }).catch((error) => {
+            console.error(`Could not open the Mumble control window: ${error.message}`);
+        });
+    }
     if (CALL_ANNOUNCEMENTS) startCallAnnouncements(waClient);
 
     if (COMBINED_VOICE) {

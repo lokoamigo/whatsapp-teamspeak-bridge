@@ -230,6 +230,13 @@ Mit dem nativen Client (auch im kombinierten Modus) zeigt
 <http://127.0.0.1:8080/mumble> alle Mumble-Kanäle und Nutzer. Dort lässt sich
 die Bridge in einen anderen Kanal verschieben und einzelne Nutzer stummschalten.
 
+Im noVNC-Desktop öffnet der Bot die Seite beim Start automatisch in einem
+eigenen Fenster rechts neben WhatsApp. Im Headless-Modus entfällt das Fenster.
+Ist der Desktop schmaler als 1310 Pixel, liegt es stattdessen hinter WhatsApp
+und ist über die Taskleiste erreichbar.
+Ein geschlossenes Fenster erscheint erst beim nächsten Bot-Start wieder; die
+Seite bleibt im normalen Browser erreichbar.
+
 - Stummschalten wirkt nur in der Bridge: WhatsApp und TeamSpeak hören die Person
   nicht mehr, andere Mumble-Nutzer weiterhin. Der Chat bleibt unverändert.
 - Nutzer mit Zertifikat bleiben auch nach einem Neustart stumm; gespeichert wird
