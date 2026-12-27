@@ -10,6 +10,9 @@ backward compatibility guarantees.
 
 ### Added
 
+- Combined mode shows who is in the bridge's TeamSpeak channel in the bridge
+  user's Mumble comment. Disable with `BRIDGE_MUMBLE_ROSTER_COMMENT=false`. Needs
+  a rebuilt native Mumble helper (new `set_comment` operation).
 - The Mumble control page opens automatically next to WhatsApp on the noVNC
   desktop when the native Mumble client is used.
 - Local control page at `http://127.0.0.1:8080/mumble` for the native Mumble

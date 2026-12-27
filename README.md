@@ -97,6 +97,12 @@ zusätzlich privat die Liste der Personen im anderen Raum. Die Bridge prüft all
 3 Sekunden; nach Verbindungsabbrüchen oder einem Kanalwechsel der Bridge wird
 still neu abgeglichen. Mit `BRIDGE_PRESENCE_NOTICES=false` abschaltbar.
 
+Wer gerade im TeamSpeak-Kanal der Bridge ist, steht in Mumble jederzeit im
+Kommentar des Bridge-Nutzers (Sprechblasen-Symbol neben dem Namen). Die Bridge
+aktualisiert ihn innerhalb weniger Sekunden und überschreibt dabei einen selbst
+gesetzten Kommentar dieses Nutzers. Mit `BRIDGE_MUMBLE_ROSTER_COMMENT=false`
+abschaltbar.
+
 Bei verzerrtem Mumble-Ton zeigt `docker compose exec bridge bridge-mumble --status`
 Empfangszähler je Mumble-Sitzung und Übersteuerungen in der Mumble-Mischung.
 Für einen Vergleich denselben Satz über Desktop und Telefon sprechen und

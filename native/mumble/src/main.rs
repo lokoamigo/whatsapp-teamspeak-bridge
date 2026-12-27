@@ -261,10 +261,23 @@ fn rpc(
                 handle.send_text(&target, &text)?;
                 Ok(json!(null))
             }
+            "set_comment" => {
+                let text = request.text.context("Missing comment")?;
+                if text.len() > 16000 {
+                    bail!("Mumble comment is too long");
+                }
+                handle.set_comment(text)?;
+                Ok(json!(null))
+            }
             _ => bail!("Unknown native Mumble operation"),
         }
     })();
-    if result.is_ok() && matches!(request.op.as_str(), "send_text" | "send_channel") {
+    if result.is_ok()
+        && matches!(
+            request.op.as_str(),
+            "send_text" | "send_channel" | "set_comment"
+        )
+    {
         // Wait for server acknowledgement outside the voice loop. The local
         // IPC peer serializes requests, bounding the upstream pacing queue.
         let handle = handle.clone();

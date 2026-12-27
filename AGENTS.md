@@ -59,6 +59,7 @@ keinen TeamSpeak-Client und benoetigen dessen Lizenzbestaetigung nicht.
 - `bot/voice-channels.js`: Backend-neutrale Kanalwahl fuer `!switchChannel`; das aktive Backend registriert seine Kanalsteuerung in `state.voiceChannels` unter dem Backend-Namen.
 - `bot/teamspeak/`: `client-query.js` (ClientQuery-Verbindung), `protocol.js` (Escaping/Parsing), `channels.js` (Kanalsteuerung), `command-listener.js`.
 - `bot/mumble/`: Mumble-Protokoll-Client, Befehls-Bot, dessen Start und `channels.js` (verschiebt den Bridge-Nutzer; der Bot-Nutzer braucht die ACL-Berechtigung Move).
+- `bot/mumble/roster-comment.js`: Zeigt die Personen im TeamSpeak-Kanal als Mumble-Kommentar der Bridge (nur kombinierter Modus).
 - `bot/audio/router.js`: Ereignisgesteuertes Audio-Routing im vorhandenen Node-Prozess (`pactl subscribe`, langsamer Reparatur-Check). Kein eigener Supervisor-Dienst.
 - `bot/audio/pulse.js`, `bot/api/server.js`: PulseAudio-Helfer und lokale HTTP-API.
 - `bot/api/mumble.js`, `bot/api/public/`: Lokale Steuerseite `/mumble` (Kanalwechsel, lokales Stummschalten; nur nativer Client). `bot/mumble/control-window.js` oeffnet sie als zweites Fenster im Chromium des Bots. Host-/Origin-Pruefung beibehalten, die API hat keine Anmeldung.

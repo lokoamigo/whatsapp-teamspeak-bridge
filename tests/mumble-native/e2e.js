@@ -215,6 +215,18 @@ async function main() {
     assert.ok(roster.users.every((u) => u.key === u.session));
     step('roster lists the other users in the bridge channel');
 
+    const comments = [];
+    const onPacket = admin.onPacket.bind(admin);
+    admin.onPacket = (type, payload) => {
+        if (type === MessageType.UserState) comments.push(payload.toString('utf8'));
+        onPacket(type, payload);
+    };
+    await bridge.control.setComment('TeamSpeak (1):\nAlice <A>');
+    await until('comment reaches other clients', () =>
+        comments.some((text) => text.includes('TeamSpeak (1):<br/>Alice &lt;A&gt;')));
+    delete admin.onPacket;
+    step('the bridge comment is published to other Mumble users');
+
     await pause(500);
     const idle = await bridge.control.request('status');
     assert.strictEqual(idle.transmitting, false);

@@ -11,7 +11,8 @@
 //   api/server.js          local HTTP API
 
 const {
-    API_PORT, CALL_ANNOUNCEMENTS, CHAT_RELAY, COMBINED_VOICE, COMMAND_PREFIX, MUMBLE_CLIENT, PRESENCE_NOTICES, VOICE_BACKEND,
+    API_PORT, CALL_ANNOUNCEMENTS, CHAT_RELAY, COMBINED_VOICE, COMMAND_PREFIX, MUMBLE_CLIENT, MUMBLE_ROSTER_COMMENT,
+    PRESENCE_NOTICES, VOICE_BACKEND,
 } = require('./config');
 const { createApiServer } = require('./api/server');
 const { startAudioRouter } = require('./audio/router');
@@ -20,6 +21,7 @@ const { createPresence } = require('./presence');
 const state = require('./state');
 const { openControlWindow } = require('./mumble/control-window');
 const { runMumbleCommandBot } = require('./mumble/command-listener');
+const { createRosterComment } = require('./mumble/roster-comment');
 const { runTeamSpeakCommandListener } = require('./teamspeak/command-listener');
 const { startCallAnnouncements } = require('./whatsapp/call-announcements');
 const { createWhatsAppClient } = require('./whatsapp/client');
@@ -89,9 +91,12 @@ async function main() {
                 },
             }).start();
         }
+        const rosterComment = MUMBLE_ROSTER_COMMENT
+            ? createRosterComment({ getTeamSpeak: () => state.clientQuery })
+            : undefined;
         await Promise.all([
             runTeamSpeakCommandListener(waClient, { chatRelay }),
-            runMumbleCommandBot(waClient, { chatRelay }),
+            runMumbleCommandBot(waClient, { chatRelay, rosterComment }),
         ]);
         return;
     }
