@@ -103,12 +103,17 @@ aktualisiert ihn innerhalb weniger Sekunden und überschreibt dabei einen selbst
 gesetzten Kommentar dieses Nutzers. Mit `BRIDGE_MUMBLE_ROSTER_COMMENT=false`
 abschaltbar.
 
-Umgekehrt zeigt TeamSpeak die Personen im Mumble-Kanal als Abwesenheitsnachricht
-direkt neben dem Namen der Bridge, z. B. `Mumble (2): Max, Mia`. TeamSpeak erlaubt
-dafür nur 80 Byte; weitere Personen erscheinen als Anzahl (`+3`). Die Bridge gilt
-dadurch als abwesend, der Ton läuft normal weiter. Verschiebt der Server abwesende
-Nutzer automatisch, die Bridge davon ausnehmen oder die Anzeige mit
-`BRIDGE_TEAMSPEAK_ROSTER_STATUS=false` abschalten.
+Umgekehrt zeigt TeamSpeak die Personen im Mumble-Kanal beim Bridge-Client an, z. B.
+`Mumble (2): Max, Mia`. Bevorzugt wird die Client-Beschreibung (höchstens 200 Byte,
+eine vorhandene wird überschrieben). Dafür braucht die TeamSpeak-Identität der
+Bridge eine Berechtigung: zuerst `b_client_modify_own_description` versuchen; je nach
+Server ist stattdessen `b_client_modify_description` nötig, womit die Bridge auch
+fremde Beschreibungen ändern dürfte. Ohne Berechtigung nutzt die Bridge die
+Abwesenheitsnachricht direkt neben ihrem Namen (höchstens 80 Byte). Sie gilt dann als
+abwesend; verschiebt der Server abwesende Nutzer automatisch, die Bridge davon
+ausnehmen. Eine später erteilte Berechtigung wirkt ab der nächsten Änderung im
+Mumble-Kanal. Welche Stelle genutzt wird, steht im Bot-Log. Mit
+`BRIDGE_TEAMSPEAK_ROSTER_STATUS=false` abschaltbar.
 
 Bei verzerrtem Mumble-Ton zeigt `docker compose exec bridge bridge-mumble --status`
 Empfangszähler je Mumble-Sitzung und Übersteuerungen in der Mumble-Mischung.

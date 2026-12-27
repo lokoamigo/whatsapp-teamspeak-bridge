@@ -114,7 +114,7 @@ const PRESENCE_NOTICES =
 // Combined mode only: show the TeamSpeak room's members in the bridge's Mumble comment.
 const MUMBLE_ROSTER_COMMENT =
     COMBINED_VOICE && (process.env.BRIDGE_MUMBLE_ROSTER_COMMENT || 'true').trim().toLowerCase() !== 'false';
-// Combined mode only: show the Mumble room's members in the bridge's TeamSpeak away message.
+// Combined mode only: show the Mumble room's members on the bridge's TeamSpeak client.
 const TEAMSPEAK_ROSTER_STATUS =
     COMBINED_VOICE && (process.env.BRIDGE_TEAMSPEAK_ROSTER_STATUS || 'true').trim().toLowerCase() !== 'false';
 const CALL_ANNOUNCEMENTS =
