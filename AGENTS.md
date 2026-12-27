@@ -60,7 +60,7 @@ keinen TeamSpeak-Client und benoetigen dessen Lizenzbestaetigung nicht.
 - `bot/teamspeak/`: `client-query.js` (ClientQuery-Verbindung), `protocol.js` (Escaping/Parsing), `channels.js` (Kanalsteuerung), `command-listener.js`.
 - `bot/mumble/`: Mumble-Protokoll-Client, Befehls-Bot, dessen Start und `channels.js` (verschiebt den Bridge-Nutzer; der Bot-Nutzer braucht die ACL-Berechtigung Move).
 - `bot/mumble/roster-comment.js`: Zeigt die Personen im TeamSpeak-Kanal als Mumble-Kommentar der Bridge (nur kombinierter Modus).
-- `bot/teamspeak/roster-status.js`: Zeigt die Personen im Mumble-Kanal in der TeamSpeak-Beschreibung der Bridge, ohne Berechtigung in der Abwesenheitsnachricht (nur kombinierter Modus).
+- `bot/teamspeak/roster-status.js`: Zeigt die Personen im Mumble-Kanal in der TeamSpeak-Beschreibung der Bridge (nur kombinierter Modus). Nicht auf die Abwesenheitsnachricht ausweichen: Abwesend schaltet das Mikrofon stumm.
 - `bot/audio/router.js`: Ereignisgesteuertes Audio-Routing im vorhandenen Node-Prozess (`pactl subscribe`, langsamer Reparatur-Check). Kein eigener Supervisor-Dienst.
 - `bot/audio/pulse.js`, `bot/api/server.js`: PulseAudio-Helfer und lokale HTTP-API.
 - `bot/api/mumble.js`, `bot/api/public/`: Lokale Steuerseite `/mumble` (Kanalwechsel, lokales Stummschalten; nur nativer Client). `bot/mumble/control-window.js` oeffnet sie als zweites Fenster im Chromium des Bots. Host-/Origin-Pruefung beibehalten, die API hat keine Anmeldung.

@@ -229,15 +229,6 @@ class ClientQuery {
         throw new Error('error id=unknown msg=description did not change');
     }
 
-    // Shown next to the bridge's name in the channel tree.
-    async setAwayMessage(message) {
-        await this.command(`clientupdate client_away=1 client_away_message=${tsEscape(message)}`);
-    }
-
-    async clearAway() {
-        await this.command('clientupdate client_away=0');
-    }
-
     async listChannels() {
         const rows = parseTsRows(await this.command('channellist'));
         return rows
