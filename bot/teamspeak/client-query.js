@@ -210,6 +210,11 @@ class ClientQuery {
         await this.command(`sendtextmessage targetmode=1 target=${tsEscape(clid)} msg=${tsEscape(message)}`);
     }
 
+    // Shown next to the bridge's name in the channel tree.
+    async setAwayMessage(message) {
+        await this.command(`clientupdate client_away=1 client_away_message=${tsEscape(message)}`);
+    }
+
     async listChannels() {
         const rows = parseTsRows(await this.command('channellist'));
         return rows

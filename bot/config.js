@@ -114,6 +114,9 @@ const PRESENCE_NOTICES =
 // Combined mode only: show the TeamSpeak room's members in the bridge's Mumble comment.
 const MUMBLE_ROSTER_COMMENT =
     COMBINED_VOICE && (process.env.BRIDGE_MUMBLE_ROSTER_COMMENT || 'true').trim().toLowerCase() !== 'false';
+// Combined mode only: show the Mumble room's members in the bridge's TeamSpeak away message.
+const TEAMSPEAK_ROSTER_STATUS =
+    COMBINED_VOICE && (process.env.BRIDGE_TEAMSPEAK_ROSTER_STATUS || 'true').trim().toLowerCase() !== 'false';
 const CALL_ANNOUNCEMENTS =
     (process.env.BRIDGE_CALL_ANNOUNCEMENTS || 'true').trim().toLowerCase() === 'true';
 const CALL_ANNOUNCE_POLL_MS = intFromEnv('BRIDGE_CALL_ANNOUNCE_POLL_MS', 3000, {
@@ -168,6 +171,7 @@ module.exports = {
     CHAT_RELAY,
     PRESENCE_NOTICES,
     MUMBLE_ROSTER_COMMENT,
+    TEAMSPEAK_ROSTER_STATUS,
     CALL_ANNOUNCE_POLL_MS,
     COMMANDER_UIDS,
     CONTACT_GROUPS_JSON,
