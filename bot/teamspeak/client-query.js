@@ -210,6 +210,25 @@ class ClientQuery {
         await this.command(`sendtextmessage targetmode=1 target=${tsEscape(clid)} msg=${tsEscape(message)}`);
     }
 
+    async getOwnVariables(...names) {
+        const lines = await this.command(`clientvariable clid=${this.ownClientId} ${names.join(' ')}`);
+        return parseTsRows(lines)[0] || {};
+    }
+
+    // ClientQuery only edits descriptions through the client database, which
+    // needs a server permission. Resolves once the new description is visible.
+    async setOwnDescription(description) {
+        const { client_database_id: id } = await this.getOwnVariables('client_database_id');
+        if (!id) throw new Error('error id=unknown msg=own database ID unavailable');
+        await this.command(`clientdbedit cldbid=${id} client_description=${tsEscape(description)}`);
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            const own = await this.getOwnVariables('client_description');
+            if (own.client_description === description) return;
+            await sleep(200);
+        }
+        throw new Error('error id=unknown msg=description did not change');
+    }
+
     async listChannels() {
         const rows = parseTsRows(await this.command('channellist'));
         return rows

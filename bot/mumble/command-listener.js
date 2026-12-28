@@ -20,7 +20,7 @@ const { createMumbleChannelControl } = require('./channels');
 const { createMumbleCommandBot, getMumbleBotConfig } = require('./commands');
 const { createNativeMumbleControl } = require('./native');
 
-async function runMumbleCommandBot(waClient, { chatRelay } = {}) {
+async function runMumbleCommandBot(waClient, { chatRelay, rosterComment } = {}) {
     if (MUMBLE_CLIENT === 'native') {
         const client = createNativeMumbleControl({
             socketPath: MUMBLE_NATIVE_SOCKET,
@@ -32,6 +32,7 @@ async function runMumbleCommandBot(waClient, { chatRelay } = {}) {
         });
         state.voiceChannels.mumble = client;
         if (chatRelay) client.on('text', (event) => chatRelay.fromMumble(event));
+        rosterComment?.start(client);
         await client.run();
         return;
     }
